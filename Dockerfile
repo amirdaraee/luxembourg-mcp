@@ -1,7 +1,7 @@
 # Pinned by digest: wrangler builds on the local Docker daemon, which never
 # re-pulls a cached tag, so a floating tag can silently ship a stale base.
 # Dependabot (docker ecosystem) keeps this digest current.
-FROM python:3.15-slim@sha256:2da676046630d7bf14c6764ae1143dc7fa0377a53f94bf5a642f0b214aca5bce
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
