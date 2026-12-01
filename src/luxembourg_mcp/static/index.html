@@ -238,6 +238,18 @@
     footer{ padding:26px 0 44px; }
     .footer-inner{ display:flex; justify-content:space-between; gap:24px; color:var(--faint); font:500 12px/1.6 "IBM Plex Mono", monospace; }
     .footer-inner p{ margin:0; max-width:64ch; }
+    .visit-note{ margin-top:14px; color:var(--faint); font:500 12px/1.6 "IBM Plex Mono", monospace; }
+    .visit-note button{ font:inherit; color:var(--muted); background:none; border:0; padding:0; text-decoration:underline; text-underline-offset:2px; }
+    .visit-note button:hover{ color:var(--ink); }
+
+    /* Analytics choice (see the script at the end of the page) */
+    #analytics-consent{ position:fixed; z-index:1000; left:50%; bottom:18px; transform:translateX(-50%); width:min(520px, calc(100vw - 24px)); padding:16px 18px; background:var(--surface); color:var(--ink); border:1px solid var(--line-2); border-radius:var(--radius); box-shadow:0 18px 40px -22px rgba(0,0,0,.55); font-size:14px; line-height:1.5; }
+    #analytics-consent p{ margin:0 0 12px; color:var(--muted); }
+    #analytics-consent b{ color:var(--ink); font-weight:600; }
+    #analytics-consent .row{ display:flex; gap:8px; flex-wrap:wrap; }
+    #analytics-consent button{ height:34px; padding:0 16px; background:transparent; color:var(--ink); border:1px solid var(--line-2); border-radius:var(--radius); font:600 12px/1 "IBM Plex Mono", monospace; }
+    #analytics-consent button.yes{ background:var(--ink); color:var(--surface); border-color:var(--ink); }
+    #analytics-consent button:focus-visible, .visit-note button:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
 
     @media (max-width:840px){
       .hero-inner{ grid-template-columns:1fr; gap:32px; padding:40px 0 34px; }
@@ -400,6 +412,7 @@
       <p>Independent project. Not affiliated with the Luxembourg government or its agencies. Each response preserves its official upstream source.</p>
       <p>MCP 2026-07-28 · 2025-11-25</p>
     </div>
+    <p class="wrap visit-note" id="visit-note" hidden>Visits are counted with Cloudflare Web Analytics, which uses no cookies. Google Analytics is optional. <button type="button" id="visit-note-change">Change your choice</button></p>
   </footer>
 
   <script>
@@ -523,6 +536,97 @@
       });
     });
     search.addEventListener('input', updateTools);
+  </script>
+
+  <script>
+    /* Visitor statistics, on luxembourg-mcp.com only. This page is also served by the MCP server itself and from
+     * local copies; none of those send anything.
+     *
+     *   Cloudflare Web Analytics  cookieless page counts. Cloudflare adds its beacon at the edge for the zone,
+     *                             so there is no code for it here.
+     *   Google Analytics 4        only after the visitor clicks Accept. Sets cookies (_ga*). Never loaded before.
+     *
+     * Google Analytics is never offered when the browser sends Do Not Track or Global Privacy Control.
+     * The choice is kept in localStorage ("analytics-consent": "granted" | "denied") and can be changed from the
+     * footer. Tests turn this on for other hosts with localStorage "analytics-test" = "1".
+     */
+    (function () {
+      var GA_ID = 'G-VPDSPLYQK1';
+      var HOSTS = ['luxembourg-mcp.com', 'www.luxembourg-mcp.com'];
+      var KEY = 'analytics-consent';
+      function store(k, v) {
+        try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* private mode: the choice lasts this visit */ }
+        return null;
+      }
+      var active = HOSTS.indexOf(location.hostname) >= 0 || store('analytics-test') === '1';
+      var optedOut = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+      if (!active || optedOut) return;
+
+      var loaded = false;
+      function loadGoogle() {
+        window['ga-disable-' + GA_ID] = false;
+        if (loaded) return;
+        loaded = true;
+        window.dataLayer = window.dataLayer || [];
+        // gtag.js expects the arguments object itself, not an array.
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+        document.head.appendChild(s);
+      }
+      function stopGoogle() {
+        // Withdrawing consent: stop sending and remove Google's cookies for this site.
+        window['ga-disable-' + GA_ID] = true;
+        document.cookie.split(';').forEach(function (c) {
+          var name = c.split('=')[0].trim();
+          if (!/^_ga(_|$)/.test(name)) return;
+          ['', '.' + location.hostname, '.' + location.hostname.replace(/^www\./, '')].forEach(function (domain) {
+            document.cookie = name + '=; Max-Age=0; path=/' + (domain ? '; domain=' + domain : '');
+          });
+        });
+      }
+
+      var banner = null;
+      function close() { if (banner) { banner.remove(); banner = null; } }
+      function choose(v) { store(KEY, v); if (v === 'granted') loadGoogle(); else stopGoogle(); close(); }
+      function open() {
+        if (banner) return;
+        banner = document.createElement('div');
+        banner.id = 'analytics-consent';
+        banner.setAttribute('role', 'dialog');
+        banner.setAttribute('aria-label', 'Analytics choice');
+        var p = document.createElement('p');
+        var b = document.createElement('b');
+        b.textContent = 'Counting visits. ';
+        p.appendChild(b);
+        p.appendChild(document.createTextNode('This site counts page views with Cloudflare Web Analytics, which uses no cookies. Google Analytics is optional and does set cookies. Allow it, to show how people find this project?'));
+        var row = document.createElement('div');
+        row.className = 'row';
+        [['Accept', 'yes', 'granted'], ['Decline', 'no', 'denied']].forEach(function (d) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = d[1];
+          btn.textContent = d[0];
+          btn.addEventListener('click', function () { choose(d[2]); });
+          row.appendChild(btn);
+        });
+        banner.appendChild(p);
+        banner.appendChild(row);
+        document.body.appendChild(banner);
+      }
+
+      var note = document.getElementById('visit-note');
+      if (note) {
+        note.hidden = false;
+        document.getElementById('visit-note-change').addEventListener('click', open);
+      }
+      var saved = store(KEY);
+      if (saved === 'granted') loadGoogle();
+      else if (saved !== 'denied') open();
+    })();
   </script>
 </body>
 </html>
