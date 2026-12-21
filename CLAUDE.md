@@ -60,6 +60,7 @@ The contract tests enforce set-equality between registered tools and test cases,
 ## Supply chain
 
 - Workflow actions are pinned to commit SHAs (`# vX.Y.Z` comment), the Dockerfile base to a digest, and `deploy/cloudflare/package-lock.json` is committed; `.github/dependabot.yml` bumps all three weekly. Keep new pins in the same form.
+- Publishing a GitHub release runs `.github/workflows/publish.yml`: PyPI (Trusted Publishing), then `server.json` to the MCP registry through GitHub OIDC, with no stored secret. Running the workflow by hand (`gh workflow run publish.yml`) redoes the registry step only. The `mcp-publisher` binary is pinned by release tag in `MCP_PUBLISHER_VERSION` and verified against its Sigstore bundle; Dependabot does not track that pin, so bump it by hand.
 
 ## Conventions
 
