@@ -517,8 +517,13 @@ class LuxembourgData:
         last_n_observations: int = 5,
         max_rows: int = 500,
     ) -> dict:
-        if not re.fullmatch(r"DF_[A-Za-z0-9_]+", dataflow_id):
-            raise ValueError("dataflow_id must look like DF_D7100")
+        # LUSTAT names many dataflows "<DSD id>@<dataflow id>" and serves them only under
+        # that full form, so accept exactly what search_statistics returns.
+        if not re.fullmatch(r"(?:DSD_[A-Za-z0-9_]+@)?DF_[A-Za-z0-9_]+", dataflow_id):
+            raise ValueError(
+                "dataflow_id must be an id returned by search_statistics, "
+                "such as DF_D7100 or DSD_TIC_IA@DF_D8462"
+            )
         if not re.fullmatch(r"[A-Za-z0-9+._-]+", key):
             raise ValueError("key contains unsupported characters")
         _require_path_segments(key, "key")
