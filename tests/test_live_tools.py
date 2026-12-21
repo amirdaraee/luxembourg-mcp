@@ -73,6 +73,10 @@ class EveryToolLiveTests(unittest.TestCase):
 
     def test_get_statistics(self):
         self.assertGreaterEqual(self.call("get_statistics", {"dataflow_id": "DF_D7100", "last_n_observations": 1, "max_rows": 5})["count"], 1)
+        # LUSTAT lists many dataflows as "<DSD id>@<dataflow id>"; whatever search returns must be retrievable.
+        composite = [flow["id"] for flow in self.call("search_statistics", {"query": "DF_D8462", "limit": 5})["dataflows"] if "@" in flow["id"]]
+        self.assertTrue(composite, "expected search_statistics to return a composite dataflow id")
+        self.assertGreaterEqual(self.call("get_statistics", {"dataflow_id": composite[0], "last_n_observations": 1, "max_rows": 5})["count"], 1)
 
     def test_get_city_parking(self):
         self.assertIn("parking", self.call("get_city_parking", {"available_only": True}))

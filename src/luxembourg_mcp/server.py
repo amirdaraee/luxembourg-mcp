@@ -27,7 +27,7 @@ MODERN_PROTOCOL_VERSIONS = ("2026-07-28",)
 LEGACY_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 SUPPORTED_PROTOCOL_VERSIONS = MODERN_PROTOCOL_VERSIONS + LEGACY_PROTOCOL_VERSIONS
 PROTOCOL_VERSION = LEGACY_PROTOCOL_VERSIONS[0]  # offered to `initialize` requests for unknown versions
-SERVER_INFO = {"name": "luxembourg-mcp", "version": "0.8.2"}
+SERVER_INFO = {"name": "luxembourg-mcp", "version": "0.8.3"}
 INSTRUCTIONS = "Keyless access to official Luxembourg public data through 44 tools. Results include upstream source URLs."
 TOOLS_TTL_MS = 60 * 60 * 1000  # the tool list only changes between releases
 HEADER_MISMATCH = -32020
@@ -260,7 +260,7 @@ class McpServer:
                 Tool("get_weather_alerts", "Get current official MeteoLux weather warnings published on data.public.lu.", _object_schema({"language": {"type": "string", "enum": ["en", "fr", "de", "lu"], "default": "en"}}), source.get_weather_alerts),
                 Tool("search_legislation", "Search official Luxembourg legislation and consolidated laws through Legilux.", _object_schema({"query": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10}}, ["query"]), source.search_legislation),
                 Tool("search_statistics", "Search STATEC LUSTAT statistical dataflows by topic or title.", _object_schema({"query": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10}}, ["query"]), source.search_statistics),
-                Tool("get_statistics", "Retrieve recent observations from a STATEC LUSTAT SDMX dataflow.", _object_schema({"dataflow_id": {"type": "string", "description": "STATEC identifier such as DF_D7100"}, "key": {"type": "string", "default": "all", "description": "SDMX dimension key or all"}, "last_n_observations": {"type": "integer", "minimum": 1, "maximum": 100, "default": 5}, "max_rows": {"type": "integer", "minimum": 1, "maximum": 2000, "default": 500}}, ["dataflow_id"]), source.get_statistics),
+                Tool("get_statistics", "Retrieve recent observations from a STATEC LUSTAT SDMX dataflow.", _object_schema({"dataflow_id": {"type": "string", "description": "Dataflow id exactly as returned by search_statistics, such as DF_D7100 or DSD_TIC_IA@DF_D8462"}, "key": {"type": "string", "default": "all", "description": "SDMX dimension key or all"}, "last_n_observations": {"type": "integer", "minimum": 1, "maximum": 100, "default": 5}, "max_rows": {"type": "integer", "minimum": 1, "maximum": 2000, "default": 500}}, ["dataflow_id"]), source.get_statistics),
                 Tool("get_city_parking", "Get current Ville de Luxembourg car-park capacity and free spaces.", _object_schema({"query": {"type": "string"}, "available_only": {"type": "boolean", "default": False}}), source.get_city_parking),
                 Tool("list_cfl_parking", "List official CFL Park and Ride facilities.", _object_schema({}), source.list_cfl_parking),
                 Tool("get_cfl_parking", "Get live occupancy and details for a CFL Park and Ride facility.", _object_schema({"parking_id": {"type": "string"}}, ["parking_id"]), source.get_cfl_parking),

@@ -169,6 +169,30 @@ class SecurityTests(unittest.TestCase):
         LuxembourgData(CsvHttp()).get_statistics("DF_D7100", key="A..B")
         self.assertIn("/A..B?", fetched[0])
 
+    def test_statistics_accepts_only_lustat_shaped_dataflow_ids(self):
+        fetched = []
+
+        class CsvHttp:
+            def get_bytes(self, url, headers=None, **kwargs):
+                fetched.append(url)
+                return b"A,B\n1,2\n", "utf-8"
+
+        data = LuxembourgData(CsvHttp())
+        # Both forms the LUSTAT catalogue uses; the composite one keeps its "@" percent-encoded.
+        self.assertEqual(data.get_statistics("DF_D7100")["count"], 1)
+        self.assertEqual(data.get_statistics("DSD_TIC_IA@DF_D8462")["count"], 1)
+        self.assertIn("/data/LU1,DF_D7100/all?", fetched[0])
+        self.assertIn("/data/LU1,DSD_TIC_IA%40DF_D8462/all?", fetched[1])
+        rejected = [
+            "D8462", "DSD_TIC_IA", "DSD_TIC_IA@", "@DF_D8462", "DSD_TIC_IA@D8462",
+            "DSD_A@DSD_B@DF_D8462", "DF_D8462@DSD_TIC_IA", "evil.example@DF_D8462",
+            "DSD_TIC_IA@DF_D8462/all", "DSD_TIC_IA@DF_D8462,1.0", "DSD_TIC_IA@DF_D8462\n", "..", "",
+        ]
+        for dataflow_id in rejected:
+            with self.subTest(dataflow_id=dataflow_id), self.assertRaises(ValueError):
+                data.get_statistics(dataflow_id)
+        self.assertEqual(len(fetched), 2)
+
     def test_indirect_urls_require_allowlisted_https_host(self):
         allowed = frozenset({"download.data.public.lu", "169.254.169.254"})
         validate_external_url("https://download.data.public.lu/resource.csv", allowed)
